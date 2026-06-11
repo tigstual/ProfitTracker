@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<title>Profit Tracker</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  :root {
+    --bg: #000000; 
+    --card: rgba(28, 28, 30, 0.75);
+    --card-hover: rgba(44, 44, 46, 0.9);
+    --border: rgba(255, 255, 255, 0.08); 
+    --border-highlight: rgba(255, 255, 255, 0.15); 
+    --primary: #30d158;
+    --primary-glow: rgba(48, 209, 88, 0.4);
+    --primary-dim: rgba(48, 209, 88, 0.15);
+    --danger: #ff453a;
+    --danger-dim: rgba(255, 69, 58, 0.15);
+    --text-main: #ffffff; 
+    --text-muted: #8e8e93;
+    --shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+    --input-bg: rgba(118, 118, 128, 0.12); 
+    --table-header: rgba(118, 118, 128, 0.12); 
+    --warning: #ffd60a; 
+    --warning-dim: rgba(255, 214, 10, 0.15);
+    --blue: #0a84ff;
+    --blue-dim: rgba(10, 132, 255, 0.15);
+    --purple: #bf5af2;
+    --purple-dim: rgba(191, 90, 242, 0.15);
+    --safe-top: env(safe-area-inset-top, 20px);
+    --safe-bottom: env(safe-area-inset-bottom, 20px);
+  }
+
+  [data-theme="light"] {
+    --bg: #f2f2f7; 
+    --card: rgba(255, 255, 255, 0.8);
+    --card-hover: rgba(255, 255, 255, 0.95);
+    --border: rgba(0, 0, 0, 0.08); 
+    --border-highlight: rgba(255, 255, 255, 0.9);
+    --primary-glow: rgba(48, 209, 88, 0.3); 
+    --primary-dim: rgba(48, 209, 88, 0.15);
+    --danger-dim: rgba(255, 69, 58, 0.12); 
+    --text-main: #000000; 
+    --text-muted: #8e8e93;
+    --shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+    --input-bg: rgba(118, 118, 128, 0.12); 
+    --table-header: rgba(118, 118, 128, 0.12);
+    --warning-dim: rgba(255, 214, 10, 0.15);
+    --blue-dim: rgba(10, 132, 255, 0.15); 
+    --purple-dim: rgba(191, 90, 242, 0.15);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; transition: background-color 0.3s ease, color 0.2s ease, border-color 0.2s ease, transform 0.1s ease; -webkit-tap-highlight-color: transparent; touch-action: manipulation; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  
+  body { 
+    background: var(--bg); 
+    color: var(--text-main); 
+    line-height: 1.5; 
+    padding: calc(var(--safe-top) + 10px) 16px calc(var(--safe-bottom) + 80px) 16px; 
+    overflow-x: hidden; 
+    min-height: 100vh; 
+    position: relative; 
+    -webkit-font-smoothing: antialiased;
+  }
+  
+  [data-theme="dark"] body::before { 
+    content: ''; position: fixed; top: -50%; left: -50%; width: 200%; height: 200%; 
+    background: radial-gradient(circle at 50% 50%, rgba(48, 209, 88, 0.03) 0%, transparent 50%); 
+    animation: rotateBg 30s linear infinite; z-index: -1; pointer-events: none; 
+  }
+  @keyframes rotateBg { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+  .container { max-width: 100%; margin: 0 auto; position: relative; z-index: 1; padding-bottom: 20px; }
+  
+  header { text-align: center; margin-bottom: 24px; padding-top: 10px; position: relative; display: flex; align-items: center; justify-content: space-between; }
+  
+  .theme-toggle { 
+    width: 36px; height: 36px; border-radius: 50%; background: var(--card); border: 1px solid var(--border); 
+    display: flex; align-items: center; justify-content: center; cursor: pointer; backdrop-filter: blur(20px); 
+    box-shadow: var(--shadow); color: var(--text-main);
+  }
+  .theme-toggle svg { width: 18px; height: 18px; }
+
+  header h1 { 
+    font-size: 32px; font-weight: 800; letter-spacing: -0.5px; 
+    background: linear-gradient(135deg, var(--text-main) 0%, var(--primary) 100%); 
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; 
+    filter: drop-shadow(0 0 15px var(--primary-glow)); flex: 1;
+  }
+  header p { color: var(--text-muted); font-size: 13px; font-weight: 500; letter-spacing: 0.5px; text-transform: uppercase; margin-top: 4px; }
+
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; 
+    background: rgba(28, 28, 30, 0.85); 
+    backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px);
+    border-top: 1px solid var(--border);
+    display: flex; justify-content: space-around; align-items: center;
+    padding: 10px 0 calc(var(--safe-bottom) + 5px) 0;
+    z-index: 1000;
+  }
+  [data-theme="light"] .bottom-nav { background: rgba(255, 255, 255, 0.85); }
+
+  .nav-item {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    color: var(--text-muted); font-size: 10px; font-weight: 600;
+    cursor: pointer; padding: 8px 12px; border-radius: 12px;
+    transition: all 0.2s ease;
+  }
+  .nav-item svg { width: 24px; height: 24px; fill: currentColor; transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .nav-item.active { color: var(--primary); }
+  .nav-item.active svg { transform: scale(1.1); }
+  .nav-item:active { transform: scale(0.9); opacity: 0.7; }
+
+  .view-section { display: none; animation: fadeInUp 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+  .view-section.active { display: block; }
+
+  .target-card, .stat-card, .card, .chart-card { 
+    background: var(--card); 
+    padding: 20px; 
+    border-radius: 24px;
+    border: 1px solid var(--border); 
+    border-top: 1px solid var(--border-highlight);
+    box-shadow: var(--shadow); 
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    transition: transform 0.2s ease; 
+  }
+  
+  .top-dashboard-row { display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px; }
+  
+  .target-card { width: 100%; display: flex; flex-direction: column; justify-content: center; }
+  .target-card h3 { font-size: 13px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; font-weight: 700; }
+  .target-card .value { font-size: 28px; font-weight: 800; color: var(--primary); margin-bottom: 16px; letter-spacing: -0.5px; }
+  .target-input-wrap { display: flex; align-items: center; gap: 10px; }
+  .target-input { width: 100%; padding: 12px; background: var(--input-bg); border: 1px solid transparent; border-radius: 14px; color: var(--text-main); font-size: 16px; font-weight: 700; text-align: center; }
+  .target-input:focus { outline: none; border-color: var(--primary); background: var(--card); }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .stat-card { cursor: pointer; position: relative; overflow: hidden; padding: 16px; }
+  .stat-card:active { transform: scale(0.96); }
+  .stat-card h3 { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; font-weight: 700; }
+  .stat-card .value { font-size: 22px; font-weight: 800; color: var(--primary); letter-spacing: -0.5px; }
+
+  .settle-btn { position: absolute; top: 12px; right: 12px; color: #fff; border: none; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+  .settle-btn:active { transform: scale(0.9); }
+
+  .input-section { display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 24px; }
+  .card { padding: 24px; }
+  .card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+  .card-header h2 { font-size: 18px; font-weight: 700; color: var(--text-main); letter-spacing: -0.3px; }
+  .badge { font-size: 11px; background: var(--primary-dim); color: var(--primary); padding: 4px 10px; border-radius: 12px; font-weight: 700; margin-left: auto; }
+  .badge-warning { background: var(--warning-dim); color: var(--warning); border: 1px solid rgba(255, 214, 10, 0.2); }
+
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .form-group input, .form-group select { 
+    width: 100%; padding: 16px; border: 1px solid transparent; border-radius: 14px; 
+    font-size: 17px; font-weight: 600; background: var(--input-bg); color: var(--text-main); 
+    -webkit-appearance: none; transition: all 0.2s;
+  }
+  .form-group input:focus, .form-group select:focus { outline: none; background: var(--card); border-color: var(--primary); }
+  .form-group input[readonly] { opacity: 0.6; cursor: not-allowed; }
+
+  .calc-row { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; background: var(--input-bg); border-radius: 14px; font-size: 15px; margin-top: 10px; border: 1px solid transparent; }
+  .calc-row.income span:last-child { color: var(--primary); font-weight: 700; }
+  .calc-row.expense span:last-child { color: var(--danger); font-weight: 700; }
+
+  .summary-card { background: linear-gradient(145deg, rgba(28, 28, 30, 0.9) 0%, rgba(10, 10, 12, 0.9) 100%); border: 1px solid var(--primary); margin-bottom: 24px; position: relative; overflow: hidden; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+  [data-theme="light"] .summary-card { background: linear-gradient(145deg, rgba(255, 255, 255, 0.9) 0%, rgba(245, 245, 247, 0.9) 100%); border: 1px solid rgba(48, 209, 88, 0.3); }
+  .summary-card::after { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(circle, rgba(48, 209, 88, 0.08) 0%, transparent 70%); animation: pulseGlow 4s infinite; pointer-events: none; }
+  .summary-row { display: flex; justify-content: space-between; padding: 14px 0; font-size: 16px; border-bottom: 1px solid rgba(255,255,255,0.05); position: relative; z-index: 1; }
+  .summary-row.total { border-top: 2px solid var(--primary); border-bottom: none; margin-top: 12px; padding-top: 20px; font-size: 26px; font-weight: 900; letter-spacing: -0.5px; }
+  .val-inc { color: var(--primary); font-weight: 700; }
+  .val-exp { color: var(--danger); font-weight: 700; }
+  .val-prof { color: var(--primary); text-shadow: 0 0 15px var(--primary-glow); }
+  .val-prof.neg { color: var(--danger); text-shadow: 0 0 15px rgba(255, 69, 58, 0.4); }
+  @keyframes pulseGlow { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+
+  .btn { 
+    width: 100%; padding: 18px; background: var(--primary); color: #000; border: none; border-radius: 16px; 
+    font-size: 17px; font-weight: 700; cursor: pointer; margin-top: 24px; display: flex; align-items: center; justify-content: center; gap: 8px; 
+    letter-spacing: 0.3px; position: relative; z-index: 1; overflow: hidden; transition: transform 0.1s; 
+  }
+  .btn:active { transform: scale(0.96); opacity: 0.9; }
+  
+  .btn-secondary { background: transparent; color: var(--primary); border: 1px solid var(--primary); width: auto; padding: 10px 18px; font-size: 14px; margin: 0; text-transform: none; border-radius: 14px; cursor: pointer; font-weight: 600; }
+  .btn-secondary:active { transform: scale(0.95); background: var(--primary-dim); }
+  
+  .btn-danger-sm { padding: 8px 14px; background: var(--danger-dim); color: var(--danger); font-size: 13px; border-radius: 10px; border: 1px solid transparent; cursor: pointer; font-weight: 600; }
+  .btn-danger-sm:active { transform: scale(0.95); }
+  
+  .btn-edit-sm { padding: 8px 14px; background: var(--blue-dim); color: var(--blue); font-size: 13px; border-radius: 10px; border: 1px solid transparent; cursor: pointer; margin-right: 6px; font-weight: 600; }
+  .btn-edit-sm:active { transform: scale(0.95); }
+  
+  .btn-pay { padding: 10px 16px; background: var(--primary); color: #000; font-size: 14px; border-radius: 12px; border: none; cursor: pointer; margin-right: 8px; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; }
+  .btn-pay:active { transform: scale(0.95); }
+
+  .search-bar { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+  .search-bar input { flex: 1; min-width: 120px; padding: 14px; background: var(--input-bg); border: 1px solid transparent; border-radius: 14px; color: var(--text-main); font-size: 16px; }
+  .search-bar input:focus { outline: none; background: var(--card); border-color: var(--primary); }
+
+  .table-wrapper { overflow-x: auto; border-radius: 20px; border: 1px solid var(--border); border-top: 1px solid var(--border-highlight); background: var(--card); box-shadow: var(--shadow); -webkit-overflow-scrolling: touch; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); margin-bottom: 24px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 650px; }
+  th, td { padding: 16px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { background: var(--table-header); font-weight: 700; color: var(--text-muted); text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px; }
+  tr:hover { background: rgba(48, 209, 88, 0.03); }
+  .text-green { color: var(--primary); font-weight: 700; }
+  .text-red { color: var(--danger); font-weight: 700; }
+
+  .charts-grid { display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 24px; }
+  .chart-card { padding: 20px; }
+  .chart-card h3 { font-size: 16px; margin-bottom: 16px; color: var(--text-main); font-weight: 700; }
+  .chart-container { position: relative; height: 240px; }
+
+  .toast-container { position: fixed; top: calc(var(--safe-top) + 10px); left: 16px; right: 16px; z-index: 10000; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+  .toast { 
+    background: var(--card); border: 1px solid var(--border); border-top: 1px solid var(--border-highlight); 
+    border-left: 4px solid var(--primary); color: var(--text-main); padding: 16px 20px; border-radius: 16px; 
+    box-shadow: var(--shadow); display: flex; align-items: center; gap: 12px; animation: slideInRight 0.4s forwards; 
+    backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px); font-size: 15px; pointer-events: auto; font-weight: 500;
+  }
+  .toast.error { border-left-color: var(--danger); }
+  .toast.info { border-left-color: var(--blue); }
+  .toast.success { border-left-color: var(--primary); background: linear-gradient(90deg, rgba(48,209,88,0.1), var(--card)); }
+  .toast.hiding { animation: slideOutRight 0.3s forwards; }
+  @keyframes slideInRight { from { transform: translateX(120%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  @keyframes slideOutRight { from { transform: translateX(0); opacity: 1; } to { transform: translateX(120%); opacity: 0; } }
+
+  .modal-overlay { 
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+    background: var(--overlay-bg); 
+    backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+    z-index: 9999; display: flex; align-items: center; justify-content: center; 
+    opacity: 0; pointer-events: none; transition: opacity 0.3s ease; 
+  }
+  .modal-overlay.active { opacity: 1; pointer-events: all; }
+  
+  .modal-box { 
+    background: var(--modal-bg); 
+    border: 1px solid var(--border); 
+    border-top: 1px solid var(--border-highlight); 
+    border-radius: 28px; 
+    padding: 24px; 
+    max-width: 340px; 
+    width: 90%; 
+    text-align: center; 
+    box-shadow: 0 25px 60px rgba(0,0,0,0.8); 
+    transform: scale(0.9) translateY(20px); 
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); 
+    backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px);
+  }
+  [data-theme="light"] .modal-box { backdrop-filter: blur(30px); background: rgba(255, 255, 255, 0.9); }
+  .modal-overlay.active .modal-box { transform: scale(1) translateY(0); }
+  .modal-box h3 { font-size: 19px; margin-bottom: 10px; color: var(--text-main); font-weight: 700; }
+  .modal-box p { color: var(--text-muted); margin-bottom: 24px; font-size: 15px; line-height: 1.4; }
+  .modal-actions { display: flex; gap: 10px; justify-content: center; }
+  .modal-btn { padding: 14px 20px; border-radius: 14px; font-weight: 700; cursor: pointer; border: none; font-size: 16px; transition: all 0.2s; flex: 1; }
+  .modal-btn.cancel { background: var(--input-bg); color: var(--text-main); border: 1px solid var(--border); }
+  .modal-btn.confirm { background: var(--primary); color: black; }
+  .modal-btn.danger { background: var(--danger); color: white; }
+  .modal-btn:active { transform: scale(0.95); opacity: 0.8; }
+
+  .breakdown-item { display: flex; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid var(--border); font-size: 15px; }
+  .breakdown-item:last-child { border-bottom: none; }
+  .breakdown-label { color: var(--text-muted); }
+  .breakdown-value { font-weight: 700; }
+
+  .insights-panel { 
+    background: var(--card); border: 1px solid var(--border); border-top: 1px solid var(--border-highlight); 
+    border-radius: 24px; padding: 20px; margin-bottom: 24px; box-shadow: var(--shadow); 
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  }
+  .insights-panel h3 { font-size: 17px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+  .insight-item { padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 14px; display: flex; align-items: flex-start; gap: 12px; }
+  .insight-item:last-child { border-bottom: none; }
+  .insight-icon { font-size: 20px; flex-shrink: 0; margin-top: 2px; }
+  .insight-text { color: var(--text-muted); line-height: 1.5; }
+  .insight-text strong { color: var(--text-main); }
+
+  @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+  @media print {
+    body { background: white !important; color: black !important; padding: 0; }
+    body::before, .bottom-nav, .theme-toggle, .btn, .search-bar, .input-section, .modal-overlay, .toast-container, .insights-panel { display: none !important; }
+    .card, .stat-card, .chart-card { background: white !important; border: 1px solid #ccc !important; box-shadow: none !important; backdrop-filter: none !important; color: black !important; }
+    .text-green { color: #16a34a !important; } .text-red { color: #dc2626 !important; }
+    header h1 { -webkit-text-fill-color: black !important; filter: none !important; }
+    .view-section { display: block !important; }
+    #dashboardView, #customersView { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="modal-overlay active" id="pinOverlay" style="z-index: 10000;">
+  <div class="modal-box">
+    <h3>🔒 Enter PIN</h3>
+    <p>Enter your 4-digit PIN to access the dashboard.</p>
+    <div class="form-group">
+      <input type="password" id="pinInput" style="text-align:center; font-size:28px; letter-spacing:12px; width:100%;" maxlength="4" inputmode="numeric" placeholder="••••">
+    </div>
+    <button class="btn" onclick="checkPin()" style="margin-top:10px;">Unlock</button>
+    <p id="pinError" style="color:var(--danger); margin-top:15px; display:none; font-weight:600;">Incorrect PIN. Try again.</p>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal-box">
+    <h3 id="modalTitle">Are you sure?</h3>
+    <p id="modalMessage">This action cannot be undone.</p>
+    <div class="modal-actions">
+      <button class="modal-btn cancel" onclick="closeModal()">Cancel</button>
+      <button class="modal-btn confirm" id="modalConfirmBtn">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="breakdownModal">
+  <div class="modal-box" style="max-width: 400px; text-align: left;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 15px;">
+      <h3 id="breakdownTitle" style="margin: 0; color: var(--primary); font-size: 18px;">Breakdown</h3>
+      <button class="modal-btn cancel" onclick="closeBreakdownModal()" style="padding: 0; width: 32px; height: 32px; font-size: 22px; background: transparent; color: var(--text-muted);">&times;</button>
+    </div>
+    <ul id="breakdownList" style="list-style: none; padding: 0; margin: 0; max-height: 400px; overflow-y: auto;"></ul>
+  </div>
+</div>
+
+<div class="modal-overlay" id="detailModal">
+  <div class="modal-box" style="max-width: 400px; text-align: left;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 15px;">
+      <h3 id="detailTitle" style="margin: 0; color: var(--primary); font-size: 18px;">Details</h3>
+      <button class="modal-btn cancel" onclick="closeDetailModal()" style="padding: 0; width: 32px; height: 32px; font-size: 22px; background: transparent; color: var(--text-muted);">&times;</button>
+    </div>
+    <ul id="detailList" style="list-style: none; padding: 0; margin: 0; max-height: 350px; overflow-y: auto;"></ul>
+  </div>
+</div>
+
+<div class="container">
+  <header>
+    <div style="width: 36px;"></div>
+    <div>
+      <h1>PROFIT.TRACKER</h1>
+      <p>Ultimate Business Dashboard</p>
+    </div>
+    <button class="theme-toggle" onclick="toggleTheme()" id="themeToggle">
+      <svg id="sunIcon" style="display: none;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+      <svg id="moonIcon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+    </button>
+  </header>
+
+  <div id="dashboardView" class="view-section active">
+    
+    <div class="top-dashboard-row">
+      <div class="target-card">
+        <h3>Weekly Target</h3>
+        <div class="value" id="targetDisplay">0 / 0 ETB</div>
+        <div style="width: 100%; height: 8px; background: var(--input-bg); border-radius: 4px; overflow: hidden; margin-bottom: 16px;"><div id="weekProgressBar" style="width: 0%; height: 100%; background: var(--primary); border-radius: 4px; transition: width 0.5s ease;"></div></div>
+        <div class="target-input-wrap">
+          <input type="number" class="target-input" id="weekTargetInput" placeholder="Set Target (e.g. 5000)" oninput="updateWeeklyTarget()" inputmode="numeric">
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card" style="border-color: var(--primary); box-shadow: 0 0 20px rgba(48, 209, 88, 0.1);" onclick="showWeekBreakdown()">
+          <h3>This Week</h3>
+          <div class="value" id="statWeek">0 ETB</div>
+        </div>
+        <div class="stat-card" style="border-color: var(--primary); box-shadow: 0 0 20px rgba(48, 209, 88, 0.1);" onclick="showMonthBreakdown()">
+          <h3>This Month</h3>
+          <div class="value" id="statMonth">0 ETB</div>
+        </div>
+        <div class="stat-card" style="border-color: var(--primary); box-shadow: 0 0 20px rgba(48, 209, 88, 0.1);" onclick="showAllTimeBreakdown()">
+          <h3>All-Time Profit</h3>
+          <div class="value" id="statAll">0 ETB</div>
+        </div>
+        <div class="stat-card">
+          <h3>Total Days Logged</h3>
+          <div class="value" id="statDays" style="color: var(--text-main);">0</div>
+        </div>
+        
+        <div class="stat-card" style="border-color: var(--blue); box-shadow: 0 0 20px rgba(10, 132, 255, 0.1);" onclick="showLenchoDetails()">
+          <h3 style="color: var(--blue);">Lencho Owed</h3>
+          <div class="value" id="lenchoBalanceDisplay" style="color: var(--blue);">0 ETB</div>
+          <button class="settle-btn" style="background: var(--blue);" onclick="event.stopPropagation(); settleLencho()">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"></path></svg>
+          </button>
+        </div>
+
+        <div class="stat-card" style="border-color: var(--purple); box-shadow: 0 0 20px rgba(191, 90, 242, 0.1);" onclick="showMarkDetails()">
+          <h3 style="color: var(--purple);">Mark Owed</h3>
+          <div class="value" id="markBalanceDisplay" style="color: var(--purple);">0 ETB</div>
+          <button class="settle-btn" style="background: var(--purple);" onclick="event.stopPropagation(); settleMark()">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"></path></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-section">
+      <div class="card">
+        <div class="card-header">
+          <h2>Registration</h2>
+          <span class="badge">100 ETB</span>
+        </div>
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" id="entryDate">
+        </div>
+        <div class="form-group">
+          <label>Customers Registered</label>
+          <input type="number" id="regCount" min="0" value="0" oninput="calculateDaily()" inputmode="numeric">
+        </div>
+        <div class="calc-row income">
+          <span>Registration Income</span>
+          <span id="regIncomeDisplay">0 ETB</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Booking</h2>
+          <span class="badge" style="background: rgba(255, 159, 10, 0.15); color: #ff9f0a; border-color: rgba(255, 159, 10, 0.2);">500 ETB</span>
+        </div>
+        <div class="form-group">
+          <label>Number of Bookings</label>
+          <input type="number" id="bookCount" min="0" value="0" oninput="calculateDaily()" inputmode="numeric">
+        </div>
+        <div class="calc-row income">
+          <span>Booking Income</span>
+          <span id="bookIncomeDisplay">0 ETB</span>
+        </div>
+        <div class="calc-row expense">
+          <span>Preparer Cost</span>
+          <span id="bookCostDisplay">0 ETB</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Daily Expenses</h2>
+          <span class="badge" style="background: var(--danger-dim); color: var(--danger);">Fixed & Variable</span>
+        </div>
+        <div class="form-group">
+          <label>Desk Rent (Auto: 0 if Reg < 10)</label>
+          <input type="number" id="rentCost" value="0" readonly>
+        </div>
+        <div class="form-group">
+          <label>Expense Categories</label>
+          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">
+            <input type="number" id="foodCost" placeholder="🍔 Food" min="0" value="0" oninput="calculateDaily()" inputmode="numeric" style="padding: 12px; font-size: 15px; text-align: center;">
+            <input type="number" id="transportCost" placeholder="🚕 Transport" min="0" value="0" oninput="calculateDaily()" inputmode="numeric" style="padding: 12px; font-size: 15px; text-align: center;">
+            <input type="number" id="fuelCost" placeholder="⛽ Fuel" min="0" value="0" oninput="calculateDaily()" inputmode="numeric" style="padding: 12px; font-size: 15px; text-align: center;">
+            <input type="number" id="miscCostInput" placeholder="🧾 Miscellaneous" min="0" value="0" oninput="calculateDaily()" inputmode="numeric" style="padding: 12px; font-size: 15px; text-align: center;">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Lencho Partner</h2>
+          <span class="badge" style="background: var(--blue-dim); color: var(--blue);">300 ETB</span>
+        </div>
+        <div class="form-group">
+          <label>Receipt Orders</label>
+          <input type="number" id="lenchoCount" min="0" value="0" oninput="calculateDaily()" inputmode="numeric">
+        </div>
+        <div class="calc-row income">
+          <span>Lencho Transfer</span>
+          <span id="lenchoIncomeDisplay" style="color: var(--blue); font-weight: 700;">0 ETB</span>
+        </div>
+        <div class="calc-row expense">
+          <span>Preparer Cost</span>
+          <span id="lenchoCostDisplay">0 ETB</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card summary-card">
+      <div class="card-header">
+        <h2>Live Daily Summary</h2>
+      </div>
+      <div class="summary-row">
+        <span>Total Income (Reg + Booking + Lencho)</span>
+        <span id="totalIncomeDisplay" class="val-inc">0 ETB</span>
+      </div>
+      <div class="summary-row">
+        <span>Total Expenses (Preparer + Rent + Misc)</span>
+        <span id="totalExpenseDisplay" class="val-exp">0 ETB</span>
+      </div>
+      <div class="summary-row total">
+        <span>Net Profit</span>
+        <span id="netProfitDisplay" class="val-prof">0 ETB</span>
+      </div>
+      <button class="btn" onclick="saveRecord()" id="saveBtn">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"></path></svg>
+        Save Record
+      </button>
+    </div>
+
+    <div class="insights-panel">
+      <h3>🤖 Smart Business Insights</h3>
+      <div id="insightsContent">
+        <div class="insight-item">
+          <span class="insight-icon">💡</span>
+          <span class="insight-text">Start logging data to receive personalized business insights and recommendations.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="padding: 0; overflow: hidden;">
+      <div style="display:flex; justify-content:space-between; align-items:center; padding: 20px; border-bottom: 1px solid var(--border);">
+        <h2 style="font-size:18px; font-weight:700; color: var(--text-main);">Transaction History</h2>
+        <button class="btn-secondary" onclick="exportCSV()">Export CSV</button>
+      </div>
+      
+      <div style="padding: 16px;">
+        <div class="search-bar" style="margin-bottom: 0;">
+          <input type="text" id="searchInput" placeholder="Search by date, name..." oninput="renderHistory()">
+          <input type="date" id="filterDateStart" onchange="renderHistory()" style="flex: 0.8;">
+          <input type="date" id="filterDateEnd" onchange="renderHistory()" style="flex: 0.8;">
+        </div>
+      </div>
+
+      <div class="table-wrapper" style="border-radius: 0; border: none; border-top: 1px solid var(--border); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; background: transparent;">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Customer</th>
+              <th>Status</th>
+              <th>Reg</th>
+              <th>Book</th>
+              <th>Lencho</th>
+              <th>Income</th>
+              <th>Expense</th>
+              <th>Profit</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="analyticsView" class="view-section">
+    <div class="stats-grid" style="margin-bottom: 24px;">
+      <div class="stat-card"><h3>Avg. Daily Profit</h3><div class="value" id="statAvgProfit">0 ETB</div></div>
+      <div class="stat-card"><h3>Best Day Ever</h3><div class="value" id="statBestDay" style="font-size: 16px;">-</div></div>
+      <div class="stat-card"><h3>Monthly Growth</h3><div class="value" id="statGrowth">0%</div></div>
+      <div class="stat-card"><h3>Profit Margin</h3><div class="value" id="statMargin">0%</div></div>
+    </div>
+    <div class="charts-grid">
+      <div class="chart-card"><h3>📈 Daily Profit Trend (Last 30 Days)</h3><div class="chart-container"><canvas id="lineChart"></canvas></div></div>
+      <div class="chart-card"><h3>🥧 Income Sources</h3><div class="chart-container"><canvas id="pieChart"></canvas></div></div>
+      <div class="chart-card"><h3>📊 Weekly Performance</h3><div class="chart-container"><canvas id="barChart"></canvas></div></div>
+    </div>
+  </div>
+
+  <div id="customersView" class="view-section">
+    <div class="card" style="margin-bottom: 24px;">
+      <div class="card-header">
+        <h2>Register New Customer</h2>
+        <span class="badge badge-warning">Adds to Pending List</span>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr; gap: 12px;">
+        <div class="form-group" style="margin:0;"><label>Customer Name</label><input type="text" id="newCustName" placeholder="Enter name"></div>
+        <div class="form-group" style="margin:0;"><label>Phone Number</label><input type="tel" id="newCustPhone" placeholder="Enter phone"></div>
+        <div class="form-group" style="margin:0;"><label>Service Type</label><select id="newCustService"><option value="reg">Registration (100 ETB)</option><option value="book">Booking (500 ETB)</option></select></div>
+        <div class="form-group" style="margin:0;"><button class="btn" style="margin-top:0;" onclick="addPendingCustomer()">Add to Pending</button></div>
+      </div>
+    </div>
+    <div class="card" style="padding: 0; overflow: hidden;">
+      <div style="display:flex; justify-content:space-between; align-items:center; padding: 20px; border-bottom: 1px solid var(--border);">
+        <h2 style="font-size:18px; font-weight:700;">⏳ Pending Payments Queue</h2>
+        <span style="color: var(--text-muted); font-size: 14px;" id="pendingCount">0 Pending</span>
+      </div>
+      <div class="table-wrapper" style="border-radius: 0; border: none; border-top: 1px solid var(--border); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; background: transparent;">
+        <table>
+          <thead><tr><th>Name</th><th>Phone</th><th>Service</th><th>Amount Due</th><th>Actions</th></tr></thead>
+          <tbody id="pendingTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="settingsView" class="view-section">
+    <div class="charts-grid">
+      <div class="card">
+        <h3>🔒 Security</h3>
+        <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 20px;">Change your 4-digit PIN.</p>
+        <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+          <input type="password" id="newPinInput" style="width: 120px; text-align: center; letter-spacing: 5px; padding: 12px; background: var(--input-bg); border: 1px solid transparent; border-radius: 14px; color: var(--text-main); font-size: 18px;" maxlength="4" inputmode="numeric" placeholder="New PIN">
+          <button class="btn-secondary" onclick="changePin()">Update PIN</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>💾 Backup & Sync</h3>
+        <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 20px;">Use JSON backup to sync your data between your PC and Phone.</p>
+        <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+          <button class="btn-secondary" onclick="exportJSON()">📤 Export JSON</button>
+          <button class="btn-secondary" onclick="document.getElementById('importFile').click()">📥 Import JSON</button>
+          <input type="file" id="importFile" style="display: none;" accept=".json" onchange="importJSON(event)">
+          <button class="btn-secondary" style="color: var(--danger); border-color: var(--danger);" onclick="clearAllData()">🗑️ Clear All</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>📄 Monthly Report</h3>
+        <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 20px;">Generate a printable PDF report of your analytics and history.</p>
+        <button class="btn-secondary" onclick="window.print()">🖨️ Print / Save as PDF</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<nav class="bottom-nav">
+  <div class="nav-item active" onclick="switchView('dashboardView', this)">
+    <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+    <span>Dashboard</span>
+  </div>
+  <div class="nav-item" onclick="switchView('analyticsView', this)">
+    <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>
+    <span>Analytics</span>
+  </div>
+  <div class="nav-item" onclick="switchView('customersView', this)">
+    <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+    <span>Queue</span>
+  </div>
+  <div class="nav-item" onclick="switchView('settingsView', this)">
+    <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+    <span>Settings</span>
+  </div>
+</nav>
+
+<script>
+  const REG_RATE = 100; const BOOK_RATE = 500; const BOOK_COST_RATE = 200; const DEFAULT_RENT = 1500;
+  const LENCHO_RATE = 300; const LENCHO_COST_RATE = 200;
+  document.getElementById('entryDate').valueAsDate = new Date();
+  
+  let records = JSON.parse(localStorage.getItem('premiumProfitRecords')) || [];
+  let pendingCustomers = JSON.parse(localStorage.getItem('premiumPendingCustomers')) || [];
+  let weeklyTarget = parseFloat(localStorage.getItem('weeklyTarget')) || 0;
+  let appPin = localStorage.getItem('appPin') || '1234'; 
+  let pendingAction = null; let editingId = null;
+  let lineChartInst = null, pieChartInst = null, barChartInst = null;
+
+  let partnerData = JSON.parse(localStorage.getItem('partnerData')) || {
+    lencho: { pending: [], totalOwed: 0, totalOrders: 0, paymentHistory: [] },
+    mark: { pending: [], totalOwed: 0, totalPrepOrders: 0, paymentHistory: [] }
+  };
+
+  document.getElementById('weekTargetInput').value = weeklyTarget > 0 ? weeklyTarget : '';
+  updatePartnerDisplay();
+
+  function checkPin() {
+    const input = document.getElementById('pinInput').value;
+    if (input === appPin) {
+      document.getElementById('pinOverlay').classList.remove('active');
+      document.getElementById('pinInput').value = '';
+      document.getElementById('pinError').style.display = 'none';
+    } else {
+      document.getElementById('pinError').style.display = 'block';
+      document.getElementById('pinInput').value = '';
+    }
+  }
+  document.getElementById('pinInput').addEventListener('keypress', function(e) { if (e.key === 'Enter') checkPin(); });
+  function changePin() {
+    const newPin = document.getElementById('newPinInput').value;
+    if (newPin.length === 4 && !isNaN(newPin)) {
+      appPin = newPin; localStorage.setItem('appPin', appPin);
+      document.getElementById('newPinInput').value = '';
+      showToast('PIN updated successfully!', 'success');
+    } else { showToast('Enter a valid 4-digit PIN.', 'error'); }
+  }
+
+  function initTheme() {
+    const savedTheme = localStorage.getItem('theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    updateThemeToggle(savedTheme);
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', savedTheme === 'dark' ? '#000000' : '#f2f2f7');
+  }
+  function toggleTheme() {
+    const currentTheme = document.documentElement.getAttribute('data-theme');
+    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', newTheme);
+    localStorage.setItem('theme', newTheme);
+    updateThemeToggle(newTheme);
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', newTheme === 'dark' ? '#000000' : '#f2f2f7');
+    updateCharts();
+  }
+  function updateThemeToggle(theme) {
+    document.getElementById('sunIcon').style.display = theme === 'light' ? 'block' : 'none';
+    document.getElementById('moonIcon').style.display = theme === 'dark' ? 'block' : 'none';
+  }
+  function switchView(viewId, btn) {
+    if(btn.classList.contains('nav-item')) {
+      document.querySelectorAll('.nav-item').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+    } else {
+      document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+      if(btn) btn.classList.add('active');
+    }
+
+    document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+    document.getElementById(viewId).classList.add('active');
+    
+    if (viewId === 'analyticsView') updateCharts();
+    if (viewId === 'customersView') renderPendingCustomers();
+    
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function showToast(message, type = 'success') {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    let icon = type === 'success' ? '✅' : type === 'error' ? '❌' : type === 'info' ? 'ℹ️' : '🎉';
+    toast.innerHTML = `${icon}<span>${message}</span>`;
+    container.appendChild(toast);
+    setTimeout(() => { toast.classList.add('hiding'); setTimeout(() => toast.remove(), 300); }, 3500);
+  }
+  function showConfirm(title, message, actionCallback, isDanger = false) {
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalMessage').textContent = message;
+    const btn = document.getElementById('modalConfirmBtn');
+    btn.className = isDanger ? 'modal-btn danger' : 'modal-btn confirm';
+    btn.textContent = isDanger ? 'Delete' : 'Confirm';
+    pendingAction = actionCallback;
+    document.getElementById('confirmModal').classList.add('active');
+  }
+  function closeModal() { document.getElementById('confirmModal').classList.remove('active'); pendingAction = null; }
+  document.getElementById('modalConfirmBtn').addEventListener('click', () => { if (pendingAction) pendingAction(); closeModal(); });
+  document.getElementById('confirmModal').addEventListener('click', (e) => { if (e.target.id === 'confirmModal') closeModal(); });
+  function closeBreakdownModal() { document.getElementById('breakdownModal').classList.remove('active'); }
+  document.getElementById('breakdownModal').addEventListener('click', (e) => { if (e.target.id === 'breakdownModal') closeBreakdownModal(); });
+  function closeDetailModal() { document.getElementById('detailModal').classList.remove('active'); }
+  document.getElementById('detailModal').addEventListener('click', (e) => { if (e.target.id === 'detailModal') closeDetailModal(); });
+
+  function updateWeeklyTarget() {
+    const val = parseFloat(document.getElementById('weekTargetInput').value) || 0;
+    weeklyTarget = val;
+    localStorage.setItem('weeklyTarget', val);
+    updateDashboardStats();
+  }
+
+  function checkTargetNotification(weekProfit) {
+    if (weeklyTarget > 0 && weekProfit >= weeklyTarget) {
+      const today = new Date().toDateString();
+      const lastNotified = localStorage.getItem('targetNotifiedDate');
+      if (lastNotified !== today) {
+        showToast(`🎉 Weekly Target of ${weeklyTarget.toLocaleString()} ETB Reached!`, 'success');
+        localStorage.setItem('targetNotifiedDate', today);
+      }
+    }
+  }
+
+  function updatePartnerDisplay() {
+    document.getElementById('lenchoBalanceDisplay').textContent = partnerData.lencho.totalOwed.toLocaleString() + ' ETB';
+    document.getElementById('markBalanceDisplay').textContent = partnerData.mark.totalOwed.toLocaleString() + ' ETB';
+  }
+
+  function settleLencho() {
+    if (partnerData.lencho.totalOwed <= 0) { showToast('Lencho balance is already zero!', 'info'); return; }
+    showConfirm('Settle Lencho?', `Mark ${partnerData.lencho.totalOwed.toLocaleString()} ETB as received? This will reset the counter.`, () => {
+      partnerData.lencho.paymentHistory.push({ date: new Date().toLocaleDateString(), amount: partnerData.lencho.totalOwed, days: partnerData.lencho.pending.length, orders: partnerData.lencho.totalOrders });
+      partnerData.lencho.pending = []; partnerData.lencho.totalOwed = 0; partnerData.lencho.totalOrders = 0;
+      localStorage.setItem('partnerData', JSON.stringify(partnerData)); updatePartnerDisplay();
+      showToast('✅ Lencho balance settled! Counter reset.', 'success');
+    });
+  }
+
+  function settleMark() {
+    if (partnerData.mark.totalOwed <= 0) { showToast('Mark balance is already zero!', 'info'); return; }
+    showConfirm('Pay Mark?', `Mark ${partnerData.mark.totalOwed.toLocaleString()} ETB as paid to Mark? This will reset the counter.`, () => {
+      partnerData.mark.paymentHistory.push({ date: new Date().toLocaleDateString(), amount: partnerData.mark.totalOwed, orders: partnerData.mark.totalPrepOrders });
+      partnerData.mark.pending = []; partnerData.mark.totalOwed = 0; partnerData.mark.totalPrepOrders = 0;
+      localStorage.setItem('partnerData', JSON.stringify(partnerData)); updatePartnerDisplay();
+      showToast('✅ Mark paid! Counter reset.', 'success');
+    });
+  }
+
+  function showLenchoDetails() {
+    document.getElementById('detailTitle').textContent = '🤝 Lencho Details';
+    const list = document.getElementById('detailList'); list.innerHTML = '';
+    if (partnerData.lencho.pending.length === 0 && partnerData.lencho.paymentHistory.length === 0) { list.innerHTML = '<li class="breakdown-item"><span class="breakdown-label">No data yet.</span></li>'; } 
+    else {
+      if (partnerData.lencho.pending.length > 0) {
+        list.innerHTML += '<li class="breakdown-item" style="color:var(--warning); font-weight:600;"><span>Pending Days</span><span>' + partnerData.lencho.pending.length + ' days</span></li>';
+        list.innerHTML += '<li class="breakdown-item" style="color:var(--warning); font-weight:600;"><span>Pending Orders</span><span>' + partnerData.lencho.totalOrders + '</span></li>';
+        list.innerHTML += '<li class="breakdown-item" style="color:var(--primary); font-weight:600;"><span>Total Owed</span><span>' + partnerData.lencho.totalOwed.toLocaleString() + ' ETB</span></li>';
+        partnerData.lencho.pending.forEach(p => { list.innerHTML += `<li class="breakdown-item"><span class="breakdown-label">${p.date}</span><span>${p.orders} orders | ${p.amount} ETB</span></li>`; });
+      }
+      if (partnerData.lencho.paymentHistory.length > 0) {
+        list.innerHTML += '<li class="breakdown-item" style="margin-top:10px; border-top:1px solid var(--border); padding-top:10px;"><span class="breakdown-label" style="font-weight:600;">Payment History</span><span></span></li>';
+        partnerData.lencho.paymentHistory.slice().reverse().forEach(h => { list.innerHTML += `<li class="breakdown-item"><span class="breakdown-label">${h.date}</span><span>Paid ${h.amount.toLocaleString()} ETB (${h.days} days)</span></li>`; });
+      }
+    }
+    document.getElementById('detailModal').classList.add('active');
+  }
+
+  function showMarkDetails() {
+    document.getElementById('detailTitle').textContent = '🛠️ Mark (Preparer) Details';
+    const list = document.getElementById('detailList'); list.innerHTML = '';
+    if (partnerData.mark.pending.length === 0 && partnerData.mark.paymentHistory.length === 0) { list.innerHTML = '<li class="breakdown-item"><span class="breakdown-label">No data yet.</span></li>'; } 
+    else {
+      if (partnerData.mark.pending.length > 0) {
+        list.innerHTML += '<li class="breakdown-item" style="color:var(--purple); font-weight:600;"><span>Pending Prep Orders</span><span>' + partnerData.mark.totalPrepOrders + '</span></li>';
+        list.innerHTML += '<li class="breakdown-item" style="color:var(--danger); font-weight:600;"><span>Total Owed</span><span>' + partnerData.mark.totalOwed.toLocaleString() + ' ETB</span></li>';
+        partnerData.mark.pending.forEach(p => { list.innerHTML += `<li class="breakdown-item"><span class="breakdown-label">${p.date}</span><span>${p.orders} orders | ${p.amount} ETB</span></li>`; });
+      }
+      if (partnerData.mark.paymentHistory.length > 0) {
+        list.innerHTML += '<li class="breakdown-item" style="margin-top:10px; border-top:1px solid var(--border); padding-top:10px;"><span class="breakdown-label" style="font-weight:600;">Payment History</span><span></span></li>';
+        partnerData.mark.paymentHistory.slice().reverse().forEach(h => { list.innerHTML += `<li class="breakdown-item"><span class="breakdown-label">${h.date}</span><span>Paid ${h.amount.toLocaleString()} ETB (${h.orders} orders)</span></li>`; });
+      }
+    }
+    document.getElementById('detailModal').classList.add('active');
+  }
+
+  function calculateDaily() {
+    const regCount = parseInt(document.getElementById('regCount').value) || 0;
+    const bookCount = parseInt(document.getElementById('bookCount').value) || 0;
+    const lenchoCount = parseInt(document.getElementById('lenchoCount').value) || 0;
+    const foodCost = parseFloat(document.getElementById('foodCost').value) || 0;
+    const transportCost = parseFloat(document.getElementById('transportCost').value) || 0;
+    const fuelCost = parseFloat(document.getElementById('fuelCost').value) || 0;
+    const miscCostInput = parseFloat(document.getElementById('miscCostInput').value) || 0; 
+    
+    const rent = regCount >= 10 ? 1500 : 0;
+    document.getElementById('rentCost').value = rent;
+
+    const regIncome = regCount * REG_RATE; const bookIncome = bookCount * BOOK_RATE; const bookCost = bookCount * BOOK_COST_RATE;
+    const lenchoIncome = lenchoCount * LENCHO_RATE; const lenchoCost = lenchoCount * LENCHO_COST_RATE;
+
+    const totalIncome = regIncome + bookIncome + lenchoIncome; 
+    const totalExpense = bookCost + lenchoCost + rent + foodCost + transportCost + fuelCost + miscCostInput; 
+    const netProfit = totalIncome - totalExpense;
+
+    document.getElementById('regIncomeDisplay').textContent = regIncome.toLocaleString() + ' ETB';
+    document.getElementById('bookIncomeDisplay').textContent = bookIncome.toLocaleString() + ' ETB';
+    document.getElementById('bookCostDisplay').textContent = bookCost.toLocaleString() + ' ETB';
+    document.getElementById('lenchoIncomeDisplay').textContent = lenchoIncome.toLocaleString() + ' ETB';
+    document.getElementById('lenchoCostDisplay').textContent = lenchoCost.toLocaleString() + ' ETB';
+    
+    document.getElementById('totalIncomeDisplay').textContent = totalIncome.toLocaleString() + ' ETB';
+    document.getElementById('totalExpenseDisplay').textContent = totalExpense.toLocaleString() + ' ETB';
+    const profitEl = document.getElementById('netProfitDisplay');
+    profitEl.textContent = netProfit.toLocaleString() + ' ETB';
+    profitEl.className = 'val-prof ' + (netProfit < 0 ? 'neg' : '');
+  }
+
+  // ✅ BUG FIX 1: Removed custName/custPhone logic since inputs don't exist in Dashboard
+  function saveRecord() {
+    const date = document.getElementById('entryDate').value;
+    if (!date) { showToast('Please select a date.', 'error'); return; }
+    const regCount = parseInt(document.getElementById('regCount').value) || 0;
+    const bookCount = parseInt(document.getElementById('bookCount').value) || 0;
+    const lenchoCount = parseInt(document.getElementById('lenchoCount').value) || 0;
+
+    if (regCount === 0 && bookCount === 0 && lenchoCount === 0) {
+        showToast('Please enter financial data.', 'error'); return;
+    }
+
+    const isCustomerOnly = (regCount === 0 && bookCount === 0 && lenchoCount === 0);
+    const foodCost = parseFloat(document.getElementById('foodCost').value) || 0;
+    const transportCost = parseFloat(document.getElementById('transportCost').value) || 0;
+    const fuelCost = parseFloat(document.getElementById('fuelCost').value) || 0;
+    const miscCostInput = parseFloat(document.getElementById('miscCostInput').value) || 0; 
+    
+    const miscCost = isCustomerOnly ? 0 : (foodCost + transportCost + fuelCost + miscCostInput);
+    const rent = isCustomerOnly ? 0 : (regCount >= 10 ? 1500 : 0);
+
+    const regIncome = regCount * REG_RATE; const bookIncome = bookCount * BOOK_RATE; const bookCost = bookCount * BOOK_COST_RATE;
+    const lenchoIncome = lenchoCount * LENCHO_RATE; const lenchoCost = lenchoCount * LENCHO_COST_RATE;
+    const totalIncome = regIncome + bookIncome + lenchoIncome; 
+    const totalExpense = bookCost + lenchoCost + rent + miscCost;
+    const netProfit = totalIncome - totalExpense;
+
+    const performSave = () => {
+      const newRecord = { id: editingId || Date.now(), date, regCount, bookCount, lenchoCount, regIncome, bookIncome, bookCost, lenchoIncome, lenchoCost, rent, foodCost, transportCost, fuelCost, miscCostInput, miscCost, totalIncome, totalExpense, netProfit, status: 'Paid' };
+      
+      if (editingId) {
+        const index = records.findIndex(r => r.id === editingId);
+        if (index !== -1) records[index] = newRecord;
+        editingId = null;
+        document.getElementById('saveBtn').innerHTML = '<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"></path></svg> Save Record';
+        showToast('Record updated!', 'success');
+      } else {
+        records.push(newRecord);
+        showToast('Record saved!', 'success');
+      }
+
+      // Only update partner data if NOT editing
+      if (!editingId) {
+        if (lenchoCount > 0) {
+          partnerData.lencho.pending.push({ date: date, orders: lenchoCount, amount: lenchoIncome });
+          partnerData.lencho.totalOwed += lenchoIncome; 
+          partnerData.lencho.totalOrders += lenchoCount;
+        }
+
+        const prepOrders = bookCount + lenchoCount;
+        if (prepOrders > 0) {
+          const prepCost = prepOrders * BOOK_COST_RATE;
+          partnerData.mark.pending.push({ date: date, orders: prepOrders, amount: prepCost });
+          partnerData.mark.totalOwed += prepCost; 
+          partnerData.mark.totalPrepOrders += prepOrders;
+        }
+      }
+
+      localStorage.setItem('partnerData', JSON.stringify(partnerData)); updatePartnerDisplay();
+      records.sort((a, b) => new Date(b.date) - new Date(a.date));
+      localStorage.setItem('premiumProfitRecords', JSON.stringify(records));
+      localStorage.setItem('lastLogDate', new Date().toDateString());
+
+      document.getElementById('regCount').value = 0; document.getElementById('bookCount').value = 0; document.getElementById('lenchoCount').value = 0;
+      document.getElementById('foodCost').value = 0; document.getElementById('transportCost').value = 0; document.getElementById('fuelCost').value = 0; document.getElementById('miscCostInput').value = 0;
+      document.getElementById('entryDate').valueAsDate = new Date();
+      calculateDaily(); renderHistory(); updateDashboardStats(); generateInsights();
+    };
+
+    if (editingId) { 
+      performSave(); 
+    } else {
+      // Simplified duplicate check - just check date since there's no customer name input
+      const existingIndex = records.findIndex(r => r.date === date);
+      if (existingIndex !== -1) {
+        showConfirm('Overwrite?', `Record for ${date} already exists. Replace it?`, performSave);
+      } else {
+        performSave();
+      }
+    }
+  }
+
+  function editRecord(id) {
+    const record = records.find(r => r.id === id); if (!record) return;
+    editingId = id;
+    
+    if (record.lenchoCount > 0) {
+      partnerData.lencho.totalOwed -= record.lenchoIncome;
+      partnerData.lencho.totalOrders -= record.lenchoCount;
+      const lenchoPendingIndex = partnerData.lencho.pending.findIndex(p => p.date === record.date && p.orders === record.lenchoCount);
+      if (lenchoPendingIndex > -1) partnerData.lencho.pending.splice(lenchoPendingIndex, 1);
+    }
+    
+    const oldPrepOrders = (record.bookCount || 0) + (record.lenchoCount || 0);
+    if (oldPrepOrders > 0) {
+      const oldPrepCost = oldPrepOrders * BOOK_COST_RATE;
+      partnerData.mark.totalOwed -= oldPrepCost;
+      partnerData.mark.totalPrepOrders -= oldPrepOrders;
+      const markPendingIndex = partnerData.mark.pending.findIndex(p => p.date === record.date && p.orders === oldPrepOrders);
+      if (markPendingIndex > -1) partnerData.mark.pending.splice(markPendingIndex, 1);
+    }
+    
+    updatePartnerDisplay();
+
+    document.getElementById('entryDate').value = record.date;
+    document.getElementById('regCount').value = record.regCount;
+    document.getElementById('bookCount').value = record.bookCount;
+    document.getElementById('lenchoCount').value = record.lenchoCount || 0;
+    document.getElementById('foodCost').value = record.foodCost || 0;
+    document.getElementById('transportCost').value = record.transportCost || 0;
+    document.getElementById('fuelCost').value = record.fuelCost || 0;
+    document.getElementById('miscCostInput').value = record.miscCostInput || 0; 
+    calculateDaily();
+    document.getElementById('saveBtn').innerHTML = '<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"></path></svg> Update Record';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast('Edit mode activated. Old values removed from totals.', 'info');
+  }
+
+  function deleteRecord(id) {
+    showConfirm('Delete Record?', 'This cannot be undone.', () => {
+      const record = records.find(r => r.id === id);
+      if (record && record.lenchoCount > 0) {
+        partnerData.lencho.totalOwed -= record.lenchoIncome;
+        partnerData.lencho.totalOrders -= record.lenchoCount;
+        const idx = partnerData.lencho.pending.findIndex(p => p.date === record.date && p.orders === record.lenchoCount);
+        if (idx > -1) partnerData.lencho.pending.splice(idx, 1);
+      }
+      if (record) {
+        const oldPrep = (record.bookCount||0) + (record.lenchoCount||0);
+        if (oldPrep > 0) {
+          partnerData.mark.totalOwed -= oldPrep * BOOK_COST_RATE;
+          partnerData.mark.totalPrepOrders -= oldPrep;
+          const midx = partnerData.mark.pending.findIndex(p => p.date === record.date && p.orders === oldPrep);
+          if (midx > -1) partnerData.mark.pending.splice(midx, 1);
+        }
+      }
+      
+      records = records.filter(r => r.id !== id);
+      localStorage.setItem('premiumProfitRecords', JSON.stringify(records));
+      localStorage.setItem('partnerData', JSON.stringify(partnerData));
+      updatePartnerDisplay();
+      
+      if (editingId === id) { editingId = null; document.getElementById('saveBtn').innerHTML = '<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"></path></svg> Save Record'; }
+      renderHistory(); updateDashboardStats(); generateInsights();
+      showToast('Record deleted.', 'info');
+    }, true);
+  }
+
+  function addPendingCustomer() {
+    const name = document.getElementById('newCustName').value.trim();
+    const phone = document.getElementById('newCustPhone').value.trim();
+    const service = document.getElementById('newCustService').value;
+    if (!name && !phone) { showToast('Please enter a name or phone number.', 'error'); return; }
+    const amount = service === 'reg' ? REG_RATE : BOOK_RATE;
+    pendingCustomers.push({ id: Date.now(), name: name || 'Unknown', phone: phone || '-', service, amount, status: 'Pending' });
+    localStorage.setItem('premiumPendingCustomers', JSON.stringify(pendingCustomers));
+    document.getElementById('newCustName').value = ''; document.getElementById('newCustPhone').value = '';
+    renderPendingCustomers(); generateInsights();
+    showToast('Customer added to Pending Queue.', 'info');
+  }
+
+  function markCustomerPaid(id) {
+    const cust = pendingCustomers.find(c => c.id === id); if (!cust) return;
+    showConfirm('Mark as Paid?', `This will move ${cust.name} to your History as "Paid" for today and remove them from the Pending list.`, () => {
+      const today = new Date().toISOString().split('T')[0];
+      const regCount = cust.service === 'reg' ? 1 : 0; const bookCount = cust.service === 'book' ? 1 : 0;
+      const regIncome = regCount * REG_RATE; const bookIncome = bookCount * BOOK_RATE; const bookCost = bookCount * BOOK_COST_RATE;
+      const newRecord = { id: Date.now(), date: today, regCount, bookCount, lenchoCount: 0, regIncome, bookIncome, bookCost, lenchoIncome: 0, lenchoCost: 0, rent: 0, foodCost: 0, transportCost: 0, fuelCost: 0, miscCostInput: 0, miscCost: 0, totalIncome: regIncome+bookIncome, totalExpense: bookCost, netProfit: (regIncome+bookIncome)-bookCost, custName: cust.name, custPhone: cust.phone, status: 'Paid' };
+      records.push(newRecord); records.sort((a, b) => new Date(b.date) - new Date(a.date));
+      localStorage.setItem('premiumProfitRecords', JSON.stringify(records));
+      pendingCustomers = pendingCustomers.filter(c => c.id !== id);
+      localStorage.setItem('premiumPendingCustomers', JSON.stringify(pendingCustomers));
+      renderPendingCustomers(); renderHistory(); updateDashboardStats(); generateInsights();
+      showToast(`✅ ${cust.name} marked as PAID and saved to history!`, 'success');
+    });
+  }
+
+  function deletePendingCustomer(id) {
+    showConfirm('Remove Customer?', 'This will remove them from the queue without saving a record.', () => {
+      pendingCustomers = pendingCustomers.filter(c => c.id !== id);
+      localStorage.setItem('premiumPendingCustomers', JSON.stringify(pendingCustomers));
+      renderPendingCustomers(); generateInsights();
+      showToast('Customer removed from queue.', 'info');
+    }, true);
+  }
+
+  function renderPendingCustomers() {
+    const tbody = document.getElementById('pendingTableBody'); tbody.innerHTML = '';
+    document.getElementById('pendingCount').textContent = `${pendingCustomers.length} Pending`;
+    if (pendingCustomers.length === 0) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color: var(--text-muted); padding: 30px;">No pending customers. Add one above!</td></tr>'; return; }
+    pendingCustomers.forEach(c => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td style="font-weight:600;">${c.name}</td><td>${c.phone}</td><td><span class="badge" style="background: var(--warning-dim); color: var(--warning); border: 1px solid rgba(255, 214, 10, 0.2);">Pending</span></td><td class="text-green">${c.amount} ETB</td><td><button class="btn-pay" onclick="markCustomerPaid(${c.id})" title="Mark as Paid"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"></path></svg></button><button class="btn-danger-sm" onclick="deletePendingCustomer(${c.id})">Remove</button></td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function renderHistory() {
+    const tbody = document.getElementById('historyTableBody'); tbody.innerHTML = '';
+    const search = document.getElementById('searchInput').value.toLowerCase();
+    const dateStart = document.getElementById('filterDateStart').value;
+    const dateEnd = document.getElementById('filterDateEnd').value;
+
+    records.forEach(r => {
+      if (dateStart && r.date < dateStart) return;
+      if (dateEnd && r.date > dateEnd) return;
+      const status = r.status || 'Paid';
+      let badgeClass = 'background: var(--primary-dim); color: var(--primary);';
+      if (status === 'Pending') { badgeClass = 'background: var(--warning-dim); color: var(--warning); border: 1px solid rgba(255, 214, 10, 0.2);'; }
+      const cust = r.custName || '-';
+      const searchStr = `${r.date} ${cust} ${status}`.toLowerCase();
+      if (search && !searchStr.includes(search)) return;
+
+      const profitClass = r.netProfit >= 0 ? 'text-green' : 'text-red';
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td style="font-weight:600;">${r.date}</td><td>${cust}</td><td><span class="badge" style="${badgeClass}">${status}</span></td><td>${r.regCount > 0 ? r.regCount : '-'}</td><td>${r.bookCount > 0 ? r.bookCount : '-'}</td><td style="color: var(--blue); font-weight: 700;">${r.lenchoCount > 0 ? r.lenchoCount : '-'}</td><td class="text-green">${r.totalIncome.toLocaleString()}</td><td class="text-red">${r.totalExpense.toLocaleString()}</td><td class="${profitClass}">${r.netProfit.toLocaleString()}</td><td><button class="btn-edit-sm" onclick="editRecord(${r.id})">Edit</button><button class="btn-danger-sm" onclick="deleteRecord(${r.id})">Delete</button></td>`;
+      tbody.appendChild(tr);
+    });
+    updateDashboardStats();
+  }
+
+  function updateDashboardStats() {
+    const now = new Date(); const currentWeek = getWeekNumber(now); const currentMonth = now.getMonth(); const currentYear = now.getFullYear();
+    let weekProfit = 0, monthProfit = 0, allTimeProfit = 0, totalIncomeAll = 0;
+    let bestDayProfit = -Infinity, bestDayDate = '-';
+    const dailyProfits = {};
+
+    records.forEach(r => {
+      allTimeProfit += r.netProfit; totalIncomeAll += r.totalIncome;
+      const rDate = new Date(r.date);
+      if (r.netProfit > bestDayProfit) { bestDayProfit = r.netProfit; bestDayDate = r.date; }
+      dailyProfits[r.date] = (dailyProfits[r.date] || 0) + r.netProfit;
+      const rWeek = getWeekNumber(rDate);
+      if (rWeek[0] === currentWeek[0] && rWeek[1] === currentWeek[1] && rDate.getFullYear() === currentYear) weekProfit += r.netProfit;
+      if (rDate.getMonth() === currentMonth && rDate.getFullYear() === currentYear) monthProfit += r.netProfit;
+    });
+
+    animateValue('statWeek', weekProfit); animateValue('statMonth', monthProfit); animateValue('statAll', allTimeProfit);
+    document.getElementById('statDays').textContent = Object.keys(dailyProfits).length;
+    document.getElementById('targetDisplay').textContent = `${weekProfit.toLocaleString()} / ${weeklyTarget.toLocaleString()} ETB`;
+    const progressBar = document.getElementById('weekProgressBar');
+    if (weeklyTarget > 0) { progressBar.style.width = Math.min((weekProfit / weeklyTarget) * 100, 100) + '%'; } else { progressBar.style.width = '0%'; }
+    checkTargetNotification(weekProfit);
+
+    const daysLogged = Object.keys(dailyProfits).length;
+    document.getElementById('statAvgProfit').textContent = daysLogged ? Math.round(allTimeProfit / daysLogged).toLocaleString() + ' ETB' : '0 ETB';
+    document.getElementById('statBestDay').textContent = bestDayProfit > -Infinity ? `${bestDayDate} (${bestDayProfit.toLocaleString()} ETB)` : '-';
+    let lastMonthProfit = 0;
+    records.forEach(r => { const rDate = new Date(r.date); if (rDate.getMonth() === (currentMonth - 1 + 12) % 12 && rDate.getFullYear() === (currentMonth === 0 ? currentYear - 1 : currentYear)) lastMonthProfit += r.netProfit; });
+    const growth = lastMonthProfit > 0 ? ((monthProfit - lastMonthProfit) / lastMonthProfit * 100).toFixed(1) : (monthProfit > 0 ? 100 : 0);
+    const growthEl = document.getElementById('statGrowth');
+    growthEl.textContent = (growth > 0 ? '+' : '') + growth + '%';
+    growthEl.style.color = growth >= 0 ? 'var(--primary)' : 'var(--danger)';
+    const margin = totalIncomeAll > 0 ? ((allTimeProfit / totalIncomeAll) * 100).toFixed(1) : 0;
+    document.getElementById('statMargin').textContent = margin + '%';
+  }
+
+  function animateValue(id, end) { document.getElementById(id).textContent = end.toLocaleString() + ' ETB'; }
+
+  function getWeekNumber(d) {
+    d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay()||7));
+    const yearStart = new Date(Date.UTC(d.getUTCFullYear(),0,1));
+    return [d.getUTCFullYear(), Math.ceil(( ( (d - yearStart) / 86400000) + 1)/7)];
+  }
+
+  function showWeekBreakdown() {
+    const now = new Date(); const startOfWeek = new Date(now); const day = startOfWeek.getDay(); const diff = startOfWeek.getDate() - day + (day === 0 ? -6 : 1); 
+    startOfWeek.setDate(diff); startOfWeek.setHours(0,0,0,0); const endOfWeek = new Date(startOfWeek); endOfWeek.setDate(endOfWeek.getDate() + 6);
+    document.getElementById('breakdownTitle').textContent = `📅 Daily Profit: ${startOfWeek.toLocaleDateString()} - ${endOfWeek.toLocaleDateString()}`;
+    const list = document.getElementById('breakdownList'); list.innerHTML = '';
+    const dailyProfits = {};
+    let weekFood = 0, weekTransport = 0, weekFuel = 0, weekMisc = 0;
+
+    for (let i = 0; i < 7; i++) { const d = new Date(startOfWeek); d.setDate(d.getDate() + i); dailyProfits[d.toISOString().split('T')[0]] = 0; }
+    records.forEach(r => { 
+      const rDate = new Date(r.date);
+      if (rDate >= startOfWeek && rDate <= endOfWeek) {
+        dailyProfits[r.date] += r.netProfit;
+        weekFood += r.foodCost || 0; weekTransport += r.transportCost || 0; weekFuel += r.fuelCost || 0; weekMisc += r.miscCostInput || 0;
+      }
+    });
+
+    let hasData = false;
+    for (const [date, profit] of Object.entries(dailyProfits)) {
+      const colorClass = profit >= 0 ? 'text-green' : 'text-red';
+      list.innerHTML += `<li class="breakdown-item"><span class="breakdown-label">${new Date(date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span><span class="breakdown-value ${colorClass}">${profit.toLocaleString()} ETB</span></li>`;
+      if (profit !== 0) hasData = true;
+    }
+    if (!hasData) list.innerHTML = '<li class="breakdown-item"><span class="breakdown-label">No data this week.</span></li>';
+
+    list.innerHTML += `
+      <li class="breakdown-item" style="margin-top:15px; border-top:2px solid var(--border); padding-top:15px; font-weight:700; color:var(--danger);"><span> Weekly Expenses Breakdown</span><span></span></li>
+      <li class="breakdown-item"><span class="breakdown-label">🍔 Food</span><span class="breakdown-value" style="color:var(--danger);">${weekFood.toLocaleString()} ETB</span></li>
+      <li class="breakdown-item"><span class="breakdown-label">🚕 Transport</span><span class="breakdown-value" style="color:var(--danger);">${weekTransport.toLocaleString()} ETB</span></li>
+      <li class="breakdown-item"><span class="breakdown-label">⛽ Fuel</span><span class="breakdown-value" style="color:var(--danger);">${weekFuel.toLocaleString()} ETB</span></li>
+      <li class="breakdown-item"><span class="breakdown-label">🧾 Miscellaneous</span><span class="breakdown-value" style="color:var(--danger);">${weekMisc.toLocaleString()} ETB</span></li>
+    `;
+    document.getElementById('breakdownModal').classList.add('active');
+  }
+
+  function showMonthBreakdown() {
+    const now = new Date(); document.getElementById('breakdownTitle').textContent = `🗓️ Weekly Profit: ${now.toLocaleString('default', { month: 'long' })} ${now.getFullYear()}`;
+    const list = document.getElementById('breakdownList'); list.innerHTML = ''; const weeklyProfits = {};
+    let monthFood = 0, monthTransport = 0, monthFuel = 0, monthMisc = 0;
+
+    records.forEach(r => { 
+      const rDate = new Date(r.date); 
+      if (rDate.getMonth() === now.getMonth() && rDate.getFullYear() === now.getFullYear()) { 
+        const weekNum = getWeekNumber(rDate)[1]; const weekLabel = `Week ${weekNum}`; 
+        if (!weeklyProfits[weekLabel]) weeklyProfits[weekLabel] = 0; 
+        weeklyProfits[weekLabel] += r.netProfit;
+        monthFood += r.foodCost || 0; monthTransport += r.transportCost || 0; monthFuel += r.fuelCost || 0; monthMisc += r.miscCostInput || 0;
+      }
+    });
+
+    let hasData = false;
+    Object.keys(weeklyProfits).sort((a,b) => parseInt(a.split(' ')[1]) - parseInt(b.split(' ')[1])).forEach(week => {
+      const profit = weeklyProfits[week]; const colorClass = profit >= 0 ? 'text-green' : 'text-red';
+      list.innerHTML += `<li class="breakdown-item"><span class="breakdown-label">${week}</span><span class="breakdown-value ${colorClass}">${profit.toLocaleString()} ETB</span></li>`;
+      if (profit !== 0) hasData = true;
+    });
+    if (!hasData) list.innerHTML = '<li class="breakdown-item"><span class="breakdown-label">No data this month.</span></li>';
+
+    list.innerHTML += `
+      <li class="breakdown-item" style="margin-top:15px; border-top:2px solid var(--border); padding-top:15px; font-weight:700; color:var(--danger);"><span>📊 Monthly Expenses Breakdown</span><span></span></li>
+      <li class="breakdown-item"><span class="breakdown-label">🍔 Food</span><span class="breakdown-value" style="color:var(--danger);">${monthFood.toLocaleString()} ETB</span></li>
+      <li class="breakdown-item"><span class="breakdown-label">🚕 Transport</span><span class="breakdown-value" style="color:var(--danger);">${monthTransport.toLocaleString()} ETB</span></li>
+      <li class="breakdown-item"><span class="breakdown-label">⛽ Fuel</span><span class="breakdown-value" style="color:var(--danger);">${monthFuel.toLocaleString()} ETB</span></li>
+      <li class="breakdown-item"><span class="breakdown-label">🧾 Miscellaneous</span><span class="breakdown-value" style="color:var(--danger);">${monthMisc.toLocaleString()} ETB</span></li>
+    `;
+    document.getElementById('breakdownModal').classList.add('active');
+  }
+
+  function showAllTimeBreakdown() {
+    document.getElementById('breakdownTitle').textContent = '💰 All-Time Profit by Month';
+    const list = document.getElementById('breakdownList'); list.innerHTML = ''; const monthlyProfits = {};
+    records.forEach(r => { const rDate = new Date(r.date); const monthLabel = rDate.toLocaleString('default', { month: 'short', year: 'numeric' }); if (!monthlyProfits[monthLabel]) monthlyProfits[monthLabel] = 0; monthlyProfits[monthLabel] += r.netProfit; });
+    const months = {Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};
+    let hasData = false;
+    Object.keys(monthlyProfits).sort((a, b) => { const [mA, yA] = a.split(' '); const [mB, yB] = b.split(' '); if (yA !== yB) return yA - yB; return months[mA] - months[mB]; }).forEach(month => {
+      const profit = monthlyProfits[month]; const colorClass = profit >= 0 ? 'text-green' : 'text-red';
+      list.innerHTML += `<li class="breakdown-item"><span class="breakdown-label">${month}</span><span class="breakdown-value ${colorClass}">${profit.toLocaleString()} ETB</span></li>`;
+      if (profit !== 0) hasData = true;
+    });
+    if (!hasData) list.innerHTML = '<li class="breakdown-item"><span class="breakdown-label">No data yet.</span></li>';
+    document.getElementById('breakdownModal').classList.add('active');
+  }
+
+  // ✅ BUG FIX 2: Removed early return so charts always refresh with correct theme colors
+  function updateCharts() {
+    const colors = getChartColors();
+    const commonOptions = { 
+      responsive: true, 
+      maintainAspectRatio: false, 
+      plugins: { legend: { labels: { color: colors.text, font: { family: '-apple-system, sans-serif' } } } }, 
+      scales: { 
+        x: { ticks: { color: colors.text, font: { family: '-apple-system, sans-serif' } }, grid: { color: colors.grid } }, 
+        y: { ticks: { color: colors.text, font: { family: '-apple-system, sans-serif' } }, grid: { color: colors.grid } } 
+      } 
+    };
+
+    const last30Days = []; const lineData = [];
+    for (let i = 29; i >= 0; i--) { 
+      const d = new Date(); d.setDate(d.getDate() - i); 
+      const dateStr = d.toISOString().split('T')[0]; 
+      last30Days.push(d.toLocaleDateString('en-US', {month:'short', day:'numeric'})); 
+      let dayProfit = 0; 
+      records.forEach(r => { if (r.date === dateStr) dayProfit += r.netProfit; }); 
+      lineData.push(dayProfit); 
+    }
+    if (lineChartInst) lineChartInst.destroy();
+    lineChartInst = new Chart(document.getElementById('lineChart'), { 
+      type: 'line', 
+      data: { 
+        labels: last30Days, 
+        datasets: [{ 
+          label: 'Net Profit', 
+          data: lineData, 
+          borderColor: colors.primary, 
+          backgroundColor: 'rgba(48, 209, 88, 0.1)', 
+          fill: true, 
+          tension: 0.4 
+        }] 
+      }, 
+      options: commonOptions 
+    });
+
+    let totalReg = 0, totalBook = 0, totalLencho = 0; 
+    records.forEach(r => { 
+      totalReg += r.regIncome || 0; 
+      totalBook += r.bookIncome || 0; 
+      totalLencho += r.lenchoIncome || 0; 
+    });
+    if (pieChartInst) pieChartInst.destroy();
+    pieChartInst = new Chart(document.getElementById('pieChart'), { 
+      type: 'doughnut', 
+      data: { 
+        labels: ['Registration', 'Booking', 'Lencho'], 
+        datasets: [{ 
+          data: [totalReg, totalBook, totalLencho], 
+          backgroundColor: [colors.primary, colors.orange, colors.blue], 
+          borderWidth: 0 
+        }] 
+      }, 
+      options: { 
+        responsive: true, 
+        maintainAspectRatio: false, 
+        plugins: { 
+          legend: { 
+            position: 'bottom', 
+            labels: { color: colors.text, font: { family: '-apple-system, sans-serif' } } 
+          } 
+        } 
+      } 
+    });
+
+    const weekLabels = []; const barData = [];
+    for (let i = 7; i >= 0; i--) { 
+      const d = new Date(); d.setDate(d.getDate() - (i * 7)); 
+      const weekNum = getWeekNumber(d)[1]; 
+      weekLabels.push(`W${weekNum}`); 
+      let weekProfit = 0; 
+      records.forEach(r => { 
+        const rWeek = getWeekNumber(new Date(r.date)); 
+        if (rWeek[1] === weekNum && new Date(r.date).getFullYear() === d.getFullYear()) weekProfit += r.netProfit; 
+      }); 
+      barData.push(weekProfit); 
+    }
+    if (barChartInst) barChartInst.destroy();
+    barChartInst = new Chart(document.getElementById('barChart'), { 
+      type: 'bar', 
+      data: { 
+        labels: weekLabels, 
+        datasets: [{ 
+          label: 'Weekly Profit', 
+          data: barData, 
+          backgroundColor: colors.primary, 
+          borderRadius: 8 
+        }] 
+      }, 
+      options: commonOptions 
+    });
+  }
+
+  function exportCSV() {
+    if (records.length === 0) { showToast('No records!', 'error'); return; }
+    let csv = 'Date,Customer,Phone,Status,Reg,Book,Lencho,Income,Expense,Profit\n';
+    records.forEach(r => { csv += `${r.date},"${r.custName || ''}","${r.custPhone || ''}","${r.status || 'Paid'}",${r.regCount},${r.bookCount},${r.lenchoCount || 0},${r.totalIncome},${r.totalExpense},${r.netProfit}\n`; });
+    downloadFile(csv, `Profit_Tracker_${new Date().toISOString().split('T')[0]}.csv`, 'text/csv');
+    showToast('CSV exported!', 'success');
+  }
+  function exportJSON() {
+    const data = { records, pendingCustomers, partnerData, exportDate: new Date().toISOString() };
+    downloadFile(JSON.stringify(data, null, 2), `Profit_Tracker_Full_Backup_${new Date().toISOString().split('T')[0]}.json`, 'application/json');
+    showToast('JSON backup downloaded!', 'success');
+  }
+  function importJSON(event) {
+    const file = event.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = JSON.parse(e.target.result);
+        if (data.records) { records = data.records; localStorage.setItem('premiumProfitRecords', JSON.stringify(records)); }
+        if (data.pendingCustomers) { pendingCustomers = data.pendingCustomers; localStorage.setItem('premiumPendingCustomers', JSON.stringify(pendingCustomers)); }
+        if (data.partnerData) { partnerData = data.partnerData; localStorage.setItem('partnerData', JSON.stringify(partnerData)); updatePartnerDisplay(); }
+        renderHistory(); renderPendingCustomers(); updateDashboardStats(); generateInsights();
+        showToast('Data imported successfully!', 'success');
+      } catch (err) { showToast('Invalid file format.', 'error'); }
+    };
+    reader.readAsText(file);
+  }
+  function clearAllData() {
+    showConfirm('Clear ALL Data?', 'This will permanently delete all records and customers. This cannot be undone!', () => {
+      records = []; pendingCustomers = [];
+      partnerData = { lencho: { pending: [], totalOwed: 0, totalOrders: 0, paymentHistory: [] }, mark: { pending: [], totalOwed: 0, totalPrepOrders: 0, paymentHistory: [] } };
+      localStorage.removeItem('premiumProfitRecords'); localStorage.removeItem('premiumPendingCustomers'); localStorage.setItem('partnerData', JSON.stringify(partnerData));
+      updatePartnerDisplay(); renderHistory(); renderPendingCustomers(); updateDashboardStats(); generateInsights();
+      showToast('All data cleared.', 'info');
+    }, true);
+  }
+  function downloadFile(content, fileName, mimeType) {
+    const blob = new Blob([content], { type: mimeType }); const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = fileName; document.body.appendChild(a); a.click(); document.body.removeChild(a); window.URL.revokeObjectURL(url);
+  }
+
+  function generateInsights() {
+    const container = document.getElementById('insightsContent');
+    const insights = [];
+    
+    if (records.length === 0) {
+      container.innerHTML = '<div class="insight-item"><span class="insight-icon">💡</span><span class="insight-text">Start logging data to receive personalized business insights and recommendations.</span></div>';
+      return;
+    }
+
+    const totalFood = records.reduce((s, r) => s + (r.foodCost || 0), 0);
+    const totalTransport = records.reduce((s, r) => s + (r.transportCost || 0), 0);
+    const totalFuel = records.reduce((s, r) => s + (r.fuelCost || 0), 0);
+    const totalMisc = records.reduce((s, r) => s + (r.miscCostInput || 0), 0);
+    const totalExpenses = totalFood + totalTransport + totalFuel + totalMisc;
+    
+    if (totalExpenses > 0) {
+      const highestCat = totalFood >= totalTransport && totalFood >= totalFuel && totalFood >= totalMisc ? '🍔 Food' : 
+                         totalTransport >= totalFuel && totalTransport >= totalMisc ? '🚕 Transport' : 
+                         totalFuel >= totalMisc ? '⛽ Fuel' : '🧾 Miscellaneous';
+      insights.push(`<div class="insight-item"><span class="insight-icon">📊</span><span class="insight-text">Your highest expense category is <strong>${highestCat}</strong>. Consider reviewing this spending.</span></div>`);
+    }
+
+    if (pendingCustomers.length > 0) {
+      insights.push(`<div class="insight-item"><span class="insight-icon">⚠️</span><span class="insight-text">You have <strong>${pendingCustomers.length} pending customer(s)</strong> who haven't paid yet. Follow up soon!</span></div>`);
+    }
+
+    if (records.length >= 14) {
+      const sorted = [...records].sort((a,b) => new Date(a.date) - new Date(b.date));
+      const recent7 = sorted.slice(-7).reduce((s,r) => s + r.netProfit, 0);
+      const prev7 = sorted.slice(-14, -7).reduce((s,r) => s + r.netProfit, 0);
+      if (prev7 > 0) {
+        const change = ((recent7 - prev7) / prev7 * 100).toFixed(1);
+        const emoji = change >= 0 ? '📈' : '📉';
+        const direction = change >= 0 ? 'increased' : 'decreased';
+        insights.push(`<div class="insight-item"><span class="insight-icon">${emoji}</span><span class="insight-text">Your profit has <strong>${direction} by ${Math.abs(change)}%</strong> compared to the previous week.</span></div>`);
+      }
+    }
+
+    const uniqueDays = new Set(records.map(r => r.date)).size;
+    const firstDate = records.length > 0 ? new Date(Math.min(...records.map(r => new Date(r.date)))) : null;
+    if (firstDate) {
+      const daysSinceStart = Math.floor((new Date() - firstDate) / (1000*60*60*24)) + 1;
+      const consistency = ((uniqueDays / daysSinceStart) * 100).toFixed(0);
+      if (consistency < 70) {
+        insights.push(`<div class="insight-item"><span class="insight-icon">📅</span><span class="insight-text">You've logged data for only <strong>${consistency}%</strong> of days since starting. More consistent logging improves accuracy!</span></div>`);
+      } else {
+        insights.push(`<div class="insight-item"><span class="insight-icon">✅</span><span class="insight-text">Great consistency! You've logged <strong>${uniqueDays} out of ${daysSinceStart}</strong> days. Keep it up!</span></div>`);
+      }
+    }
+
+    const totalRegIncome = records.reduce((s,r) => s + (r.regIncome || 0), 0);
+    const totalBookIncome = records.reduce((s,r) => s + (r.bookIncome || 0), 0);
+    if (totalRegIncome > 0 && totalBookIncome > 0) {
+      const regPct = ((totalRegIncome / (totalRegIncome + totalBookIncome)) * 100).toFixed(0);
+      insights.push(`<div class="insight-item"><span class="insight-icon">💼</span><span class="insight-text">Revenue mix: <strong>${regPct}% Registration</strong>, <strong>${100-regPct}% Booking</strong>. Consider focusing on the higher-margin service.</span></div>`);
+    }
+
+    if (insights.length === 0) {
+      insights.push('<div class="insight-item"><span class="insight-icon">💡</span><span class="insight-text">Keep logging data to unlock more detailed business insights!</span></div>');
+    }
+
+    container.innerHTML = insights.join('');
+  }
+
+  function checkReminder() {
+    const lastLog = localStorage.getItem('lastLogDate');
+    const today = new Date().toDateString();
+    if (lastLog !== today) { setTimeout(() => showToast('Reminder: Don\'t forget to log today\'s records!', 'info'), 1000); }
+  }
+
+  function getChartColors() {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    return { text: isDark ? '#ffffff' : '#000000', grid: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)', primary: '#30d158', danger: '#ff453a', blue: '#0a84ff', orange: '#ff9f0a' };
+  }
+
+  initTheme(); calculateDaily(); renderHistory(); renderPendingCustomers(); updateDashboardStats(); generateInsights(); checkReminder();
+</script>
+</body>
+</html>
